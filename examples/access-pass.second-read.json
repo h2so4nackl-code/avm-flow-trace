@@ -1,0 +1,74 @@
+{
+    "network": "shellnet",
+    "plan_sha256": "017e9d7185fe9366dc17ec098727b6936ddf2ba6c4ac13a891efea70029db29c",
+    "reader": "https://shellnet.ackinacki.org/graphql",
+    "schema": 1,
+    "sources": [
+        {
+            "address": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+            "events": [
+                {
+                    "block": "33c37c45cb20ac00f9fdcd8da388f56eac34bc91154eec9d789e7f1bc0988587",
+                    "name": "avm.account.init",
+                    "order": "76b13730000670000000000000000000000000000000000000000000000000000000000000000000044924c00",
+                    "source": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+                    "time": 1796436736,
+                    "tx": "485661ea41176566b114d1a02148ce30076f5e7f8e8073d58b7449aaf0f284f9"
+                },
+                {
+                    "block": "05c947dd1932aebc4f81e97eb43651938c5706b1d1e06548b17f29028a669201",
+                    "cause_candidates": [
+                        "9b97e98a4f850ebac4436388664087416002eba48f762250bfd0d2d560b21051"
+                    ],
+                    "name": "wallet.callback",
+                    "order": "76b1373f400670000000000000000000000000000000000000000000000000000000000000000000044952e00",
+                    "source": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+                    "status": 0,
+                    "time": 1796436980,
+                    "tx": "614ce12ac0afc08a229f83dd55bef5eabda4aa2b2af2386726dce328ce0220a7"
+                },
+                {
+                    "block": "174d295fff5b866ff605719b887ae9819b335d7d1d76b447316c5fbdcd9c6468",
+                    "cause_candidates": [
+                        "f90bf9cbb9702f5741e5507a03179e2c4374889774ce421f2b3ce941968e19db"
+                    ],
+                    "name": "wallet.callback",
+                    "order": "76b13740b00670000000000000000000000000000000000000000000000000000000000000000000044957600",
+                    "source": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+                    "status": 2304,
+                    "time": 1796437003,
+                    "tx": "5452a5b375d8c11e0eefed8887cd2027d665f53ffc1d11d7b54192026ad23f59"
+                },
+                {
+                    "block": "a26c46cf708a1f3f4fd01a65f28859a6e56f288d9a294ec360410a610525a6c4",
+                    "cause_candidates": [
+                        "8f0517a8be6c67f1c82a65c7a9969b7153c7232f75da18059597ca80c70646f9"
+                    ],
+                    "name": "wallet.callback",
+                    "order": "76b13742e0067000000000000000000000000000000000000000000000000000000000000000000004495de00",
+                    "source": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+                    "status": 2305,
+                    "time": 1796437038,
+                    "tx": "d6205aa26ee9472a179e56ffa60c4ea7514e27f382d4752ce79a3007148fd686"
+                }
+            ],
+            "pages": 2,
+            "state": "window_read"
+        },
+        {
+            "address": "579f9c9193ca001c5c571cb6e72045047ed115afc564edf1f90efda84d95c357:579f9c9193ca001c5c571cb6e72045047ed115afc564edf1f90efda84d95c357",
+            "events": [
+                {
+                    "block": "a3a8f21fea9b802312d7b5a6ad61146ebcc5f9233c690dcc9bb233aceb9099fb",
+                    "name": "avm.account.init",
+                    "order": "76b13738f0067000000000000000000000000000000000000000000000000000000000000000000004493fd00",
+                    "source": "579f9c9193ca001c5c571cb6e72045047ed115afc564edf1f90efda84d95c357:579f9c9193ca001c5c571cb6e72045047ed115afc564edf1f90efda84d95c357",
+                    "time": 1796436879,
+                    "tx": "ed204b8d5756687f200dc9bc4a04098243a8487c7a0f5b3e5fac8a67c6b677e7"
+                }
+            ],
+            "pages": 1,
+            "state": "window_read"
+        }
+    ]
+}

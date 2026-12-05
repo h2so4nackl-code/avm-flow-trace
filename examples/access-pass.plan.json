@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "network": "shellnet",
+  "from": 1796433350,
+  "to": 1796437068,
+  "addresses": [
+    "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+    "579f9c9193ca001c5c571cb6e72045047ed115afc564edf1f90efda84d95c357:579f9c9193ca001c5c571cb6e72045047ed115afc564edf1f90efda84d95c357"
+  ],
+  "flows": [
+    {
+      "label": "active-confirmed",
+      "wallet": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+      "cause": "9b97e98a4f850ebac4436388664087416002eba48f762250bfd0d2d560b21051",
+      "external": "1faaf0b5c6e223c0d3323c691e5ea7aba9f3f5cabcbcf6b0af40be6c54465f79",
+      "expected_status": 0
+    },
+    {
+      "label": "revoked-pass",
+      "wallet": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+      "cause": "f90bf9cbb9702f5741e5507a03179e2c4374889774ce421f2b3ce941968e19db",
+      "external": "94dbbad54376ce30592b4e3f8c8c2294638c63f6fc6dd50fcecee29937513368",
+      "expected_status": 2304
+    },
+    {
+      "label": "expired-pass",
+      "wallet": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+      "cause": "8f0517a8be6c67f1c82a65c7a9969b7153c7232f75da18059597ca80c70646f9",
+      "external": "312cac7bb892cba2b7134c8d9959c11899a1aae8e6ed319f988dcf0350f56055",
+      "expected_status": 2305
+    }
+  ]
+}
