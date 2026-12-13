@@ -123,5 +123,11 @@
     "added": [],
     "not_seen_this_read": [],
     "changed": []
+  },
+  "coverage_comparison": {
+    "incomplete_before": [],
+    "incomplete_after": [],
+    "not_seen_on_incomplete_address": [],
+    "changed_expectations": []
   }
 }

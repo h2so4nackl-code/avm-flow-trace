@@ -1,4 +1,4 @@
-# AVM Flow Trace
+# AVM Flow Trace v1.21.0
 
 A read-only incident workbench for Acki Nacki AVM developers. Collect a
 bounded window from several full AVM addresses, reconstruct the indexed
@@ -59,6 +59,31 @@ events per page, 8 MiB per JSON input/output capture, 15-second network
 timeout, and a 120-second start-of-request budget. Narrow busy windows if
 necessary. No authentication, signed statements, wallet keys, mint,
 deployment, or Mainnet support.
+
+## Optional offline callback gate
+
+Use the separate `gate` command for automation when the plan has explicit
+expectations. It does not collect new events or change the exit status of
+the existing `report` command.
+
+    python3 flowtrace.py gate examples/access-pass.plan.json examples/access-pass.shellnet.json
+    python3 flowtrace.py --version
+
+- **PASS (0):** at least one planned flow, all sources reached the end
+  of their recorded windows, and each wallet/cause had exactly one
+  structurally valid callback matching the planned status.
+- **FAIL (1):** a complete read of a relevant source provided a unique,
+  valid callback whose status differed from the expectation. That is a
+  mismatch against the plan, not an assertion about a whole transfer.
+- **INCONCLUSIVE (3):** no expectations; incomplete reads, missing
+  callbacks, or malformed/ambiguous evidence with no definite status
+  mismatch. **Invalid input (2)** cannot be used with the supplied plan.
+
+The JSON output includes digests of the canonicalized local inputs for
+reproducibility, not authentication. With `report --previous`, the report
+also identifies verdict changes per flow and highlights observations
+missing specifically on sources whose later reads were incomplete. A
+callback that is not seen in this read has not been proven to disappear.
 
 ## What this report cannot prove
 

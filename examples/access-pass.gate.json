@@ -1,0 +1,58 @@
+{
+  "schema": "avm-flow-trace-gate/v1",
+  "verdict": "PASS",
+  "scope": "saved indexed callback observations only; no authenticity, causal or finality proof",
+  "plan_canonical_sha256": "017e9d7185fe9366dc17ec098727b6936ddf2ba6c4ac13a891efea70029db29c",
+  "capture_canonical_sha256": "42c51925a5027552fffef7584efddf7aa2a707bba7787ef832a2b5bb8f103da6",
+  "planned_flows": 3,
+  "incomplete_sources": {},
+  "unexpected_flows": [],
+  "unqualified_flows": [],
+  "flows": [
+    {
+      "label": "active-confirmed",
+      "wallet": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+      "cause": "9b97e98a4f850ebac4436388664087416002eba48f762250bfd0d2d560b21051",
+      "expected_status": 0,
+      "verdict": "EXPECTED_STATUS",
+      "observed_status": 0,
+      "callbacks": [
+        {
+          "order": "76b1373f400670000000000000000000000000000000000000000000000000000000000000000000044952e00",
+          "tx": "614ce12ac0afc08a229f83dd55bef5eabda4aa2b2af2386726dce328ce0220a7",
+          "time": 1796436980
+        }
+      ]
+    },
+    {
+      "label": "revoked-pass",
+      "wallet": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+      "cause": "f90bf9cbb9702f5741e5507a03179e2c4374889774ce421f2b3ce941968e19db",
+      "expected_status": 2304,
+      "verdict": "EXPECTED_STATUS",
+      "observed_status": 2304,
+      "callbacks": [
+        {
+          "order": "76b13740b00670000000000000000000000000000000000000000000000000000000000000000000044957600",
+          "tx": "5452a5b375d8c11e0eefed8887cd2027d665f53ffc1d11d7b54192026ad23f59",
+          "time": 1796437003
+        }
+      ]
+    },
+    {
+      "label": "expired-pass",
+      "wallet": "e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5:e63efe4d49b17d18ccb5268906864c747bd96c97e0b0b035f813a94e51bf77b5",
+      "cause": "8f0517a8be6c67f1c82a65c7a9969b7153c7232f75da18059597ca80c70646f9",
+      "expected_status": 2305,
+      "verdict": "EXPECTED_STATUS",
+      "observed_status": 2305,
+      "callbacks": [
+        {
+          "order": "76b13742e0067000000000000000000000000000000000000000000000000000000000000000000004495de00",
+          "tx": "d6205aa26ee9472a179e56ffa60c4ea7514e27f382d4752ce79a3007148fd686",
+          "time": 1796437038
+        }
+      ]
+    }
+  ]
+}

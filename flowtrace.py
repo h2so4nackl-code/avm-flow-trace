@@ -12,6 +12,7 @@ import sys
 from time import monotonic
 import urllib.request
 
+VERSION = "1.21.0"
 URL = "https://shellnet.ackinacki.org/graphql"
 CALLBACK_CLASS = "11220642207492267559"
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -57,6 +58,7 @@ def decode(raw):
 
 
 def load(path):
+    require(path.is_file(), "input must be a regular file")
     with path.open("rb") as f:
         return decode(f.read(LIMIT + 1))
 
@@ -110,7 +112,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def request(query, variables):
     req = urllib.request.Request(URL, data=canonical({"query": query, "variables": variables}),
                                  headers={"Content-Type": "application/json",
-                                          "User-Agent": "avm-flow-trace/0.1"})
+                                          "User-Agent": f"avm-flow-trace/{VERSION}"})
     with urllib.request.build_opener(NoRedirect).open(req, timeout=15) as result:
         response = decode(result.read(LIMIT + 1))
     require(not response.get("errors"), "reader returned GraphQL errors")
@@ -218,15 +220,7 @@ def check_events(snap, doc):
     return result, coverage
 
 
-def analyze(doc, snap, previous=None):
-    _, _, _, flows = plan(doc)
-    events, coverage = check_events(snap, doc)
-    delta = None
-    if previous is not None:
-        before, _ = check_events(previous, doc)
-        delta = {"added": [list(k) for k in sorted(events.keys() - before.keys())],
-                 "not_seen_this_read": [list(k) for k in sorted(before.keys() - events.keys())],
-                 "changed": [list(k) for k in sorted(before.keys() & events.keys()) if before[k] != events[k]]}
+def flow_results(flows, events, coverage):
     cache = defaultdict(list)
     for e in events.values():
         for cause in set(e["cause_candidates"]) if e["name"] == "wallet.callback" else ():
@@ -250,11 +244,62 @@ def analyze(doc, snap, previous=None):
             verdict = "EXPECTED_STATUS" if actual == f["expected_status"] else "UNEXPECTED_STATUS"
         results.append({**f, "verdict": verdict, "observed_status": actual,
                         "callbacks": [{"order": e["order"], "tx": e["tx"], "time": e["time"]} for e in hits]})
+    return results, matched
+
+
+def analyze(doc, snap, previous=None):
+    _, _, _, flows = plan(doc)
+    events, coverage = check_events(snap, doc)
+    results, matched = flow_results(flows, events, coverage)
+    delta, transitions = None, None
+    if previous is not None:
+        before, previous_coverage = check_events(previous, doc)
+        before_results, _ = flow_results(flows, before, previous_coverage)
+        delta = {"added": [list(k) for k in sorted(events.keys() - before.keys())],
+                 "not_seen_this_read": [list(k) for k in sorted(before.keys() - events.keys())],
+                 "changed": [list(k) for k in sorted(before.keys() & events.keys()) if before[k] != events[k]]}
+        transitions = {
+            "incomplete_before": [a for a, record in previous_coverage.items()
+                                  if record["state"] != "window_read"],
+            "incomplete_after": [a for a, record in coverage.items()
+                                 if record["state"] != "window_read"],
+            "not_seen_on_incomplete_address": [k for k in delta["not_seen_this_read"]
+                                                if coverage[k[0]]["state"] != "window_read"],
+            "changed_expectations": [
+                {"label": current["label"], "wallet": current["wallet"], "cause": current["cause"],
+                 "before": old["verdict"], "after": current["verdict"],
+                 "before_status": old["observed_status"], "after_status": current["observed_status"]}
+                for old, current in zip(before_results, results)
+                if (old["verdict"], old["observed_status"]) != (current["verdict"], current["observed_status"])
+            ],
+        }
     timeline = sorted(events.values(), key=lambda e: (e["order"], e["source"]))
     return {"schema": 1, "coverage": coverage, "from": doc["from"], "to": doc["to"],
             "flows": results, "timeline": timeline, "unmatched_callbacks": sum(
                 e["name"] == "wallet.callback" and (e["source"], e["order"]) not in matched
-                for e in timeline), "read_comparison": delta}
+                for e in timeline), "read_comparison": delta, "coverage_comparison": transitions}
+
+
+def gate(report, plan_digest, capture_digest):
+    """Gate one capture against explicit local callback expectations, not against chain state."""
+    differences = [f["label"] for f in report["flows"] if f["verdict"] == "UNEXPECTED_STATUS"]
+    unqualified = [f["label"] for f in report["flows"] if
+                   f["verdict"] not in ("EXPECTED_STATUS", "UNEXPECTED_STATUS")]
+    incomplete = {a: v["state"] for a, v in report["coverage"].items() if v["state"] != "window_read"}
+    if differences:
+        outcome = "FAIL"
+    elif incomplete or unqualified or not report["flows"]:
+        outcome = "INCONCLUSIVE"
+    else:
+        outcome = "PASS"
+    return {"schema": "avm-flow-trace-gate/v1", "verdict": outcome,
+            "scope": "saved indexed callback observations only; no authenticity, causal or finality proof",
+            "plan_canonical_sha256": plan_digest, "capture_canonical_sha256": capture_digest,
+            "planned_flows": len(report["flows"]), "incomplete_sources": incomplete,
+            "unexpected_flows": differences, "unqualified_flows": unqualified,
+            "flows": [{k: f[k] for k in ("label", "wallet", "cause", "expected_status",
+                                      "verdict", "observed_status", "callbacks")}
+                      for f in report["flows"]]}
 
 
 def render(report):
@@ -287,6 +332,16 @@ def render(report):
         html.append('<details><summary>Changed observation details</summary>' + table(
             ("Difference", "Full source", "Event cursor"),
             [(kind, addr, order) for kind, keys in delta.items() for addr, order in keys]) + '</details>')
+    if (changes := report["coverage_comparison"]) is not None:
+        html.append(f'<p>Incomplete addresses: {len(changes["incomplete_before"])} before, '
+                    f'{len(changes["incomplete_after"])} after. '
+                    f'{len(changes["not_seen_on_incomplete_address"])} missing observations occurred '
+                    'on addresses with incomplete reads, not proof of disappearance.</p>')
+        if changes["changed_expectations"]:
+            html.append('<h3>Callback observation changes</h3>' + table(
+                ("Flow", "Previous verdict", "Current verdict"),
+                [(flow["label"], flow["before"], flow["after"])
+                 for flow in changes["changed_expectations"]]))
     html.append('<details><summary>Event timeline</summary>' + table(
         ("Time UTC", "Full source", "Event", "Transaction", "Block", "Callback cause", "Status"),
         [(utc(e["time"]), e["source"], e["name"], e["tx"], e["block"],
@@ -298,6 +353,7 @@ def render(report):
 
 def main(args=None):
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--version", action="version", version=VERSION)
     modes = p.add_subparsers(dest="action", required=True)
     capture = modes.add_parser("collect", help="read the public Shellnet event index")
     capture.add_argument("plan", type=Path)
@@ -307,6 +363,9 @@ def main(args=None):
     report.add_argument("snapshot", type=Path)
     report.add_argument("--previous", type=Path)
     report.add_argument("--format", choices=("json", "html"), default="json")
+    qualify = modes.add_parser("gate", help="evaluate explicit callback expectations against one saved capture")
+    qualify.add_argument("plan", type=Path)
+    qualify.add_argument("snapshot", type=Path)
     a = p.parse_args(args)
     try:
         doc = load(a.plan)
@@ -316,7 +375,13 @@ def main(args=None):
             require(len(serialized) <= LIMIT, "collected snapshot exceeds 8 MiB; narrow the window")
             print(serialized.decode("ascii"))
             return 0 if all(s["state"] == "window_read" for s in data["sources"]) else 3
-        data = analyze(doc, load(a.snapshot), load(a.previous) if a.previous else None)
+        snap = load(a.snapshot)
+        if a.action == "gate":
+            data = gate(analyze(doc, snap), hashlib.sha256(canonical(doc)).hexdigest(),
+                        hashlib.sha256(canonical(snap)).hexdigest())
+            print(json.dumps(data, indent=2))
+            return {"PASS": 0, "FAIL": 1, "INCONCLUSIVE": 3}[data["verdict"]]
+        data = analyze(doc, snap, load(a.previous) if a.previous else None)
         print(render(data), end="") if a.format == "html" else print(json.dumps(data, indent=2))
         return 0
     except (OSError, ValueError, KeyError, TypeError, RecursionError) as err:
