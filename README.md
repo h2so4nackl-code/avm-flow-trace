@@ -1,4 +1,4 @@
-# AVM Flow Trace v1.21.0
+# AVM Flow Trace v3.0.0
 
 A read-only incident workbench for Acki Nacki AVM developers. Collect a
 bounded window from several full AVM addresses, reconstruct the indexed
@@ -108,3 +108,17 @@ the three independent expected callback statuses (0, 2304, 2305).
 Sources: [SDK network reference](https://github.com/gosh-sh/avm-sdk/blob/main/docs/network.md#read-accounts-and-events),
 [SDK event model](https://github.com/gosh-sh/avm-sdk/blob/main/docs/events.md),
 [Access Pass test expectations](https://github.com/h2so4nackl-code/avm-access-pass/blob/49a25a6c3dbd7713f0a052785488e6fa372f46dd/evidence/shellnet.json).
+
+
+### Gate regressions between saved reads
+
+    python3 flowtrace.py compare-gate examples/access-pass.plan.json examples/access-pass.shellnet.json examples/access-pass.second-read.json
+
+v3.0.0 emits a deterministic JSON report with both individual verdicts, changed
+expectations, incomplete coverage, counts of observed event differences and
+canonical digests of all three inputs. Exit 0 = both captures pass; 1 = a
+previously passing expectation regressed in complete reads, or the current
+complete read has an unexpected status; 3 = evidence is insufficient to pass;
+2 = malformed input. Missing rows are observations, not proof of chain removal.
+A recovered or incomplete baseline does not provide a passing regression gate.
+No RPC is used and the original `gate` and `report` commands are unchanged.

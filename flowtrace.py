@@ -12,7 +12,7 @@ import sys
 from time import monotonic
 import urllib.request
 
-VERSION = "1.21.0"
+VERSION = "3.0.0"
 URL = "https://shellnet.ackinacki.org/graphql"
 CALLBACK_CLASS = "11220642207492267559"
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -302,6 +302,38 @@ def gate(report, plan_digest, capture_digest):
                       for f in report["flows"]]}
 
 
+def compare_gate(doc, previous, current):
+    """Report regressions in saved observations, not differences in chain state."""
+    report = analyze(doc, current, previous)
+    before = gate(analyze(doc, previous), None, None)
+    after = gate(report, None, None)
+    changes = report["coverage_comparison"]["changed_expectations"]
+    regressions = [c["label"] for c in changes
+                   if c["before"] == "EXPECTED_STATUS" and c["after"] != "EXPECTED_STATUS"]
+    deltas = report["read_comparison"]
+    incomplete = before["incomplete_sources"] or after["incomplete_sources"]
+    # A missing callback or a changed record is not a trusted chain regression.
+    if incomplete:
+        outcome = "INCONCLUSIVE"
+    elif regressions or after["verdict"] == "FAIL":
+        outcome = "FAIL"
+    elif before["verdict"] != "PASS" or after["verdict"] != "PASS":
+        outcome = "INCONCLUSIVE"
+    else:
+        outcome = "PASS"
+    def digest(value):
+        return hashlib.sha256(canonical(value)).hexdigest()
+
+    return {"schema": "avm-flow-trace-comparison-gate/v1", "verdict": outcome,
+            "scope": "saved indexed callback observations only; no authenticity, causal or finality proof",
+            "plan_canonical_sha256": digest(doc), "previous_canonical_sha256": digest(previous),
+            "current_canonical_sha256": digest(current), "previous_gate": before["verdict"],
+            "current_gate": after["verdict"], "regressed_expectations": regressions,
+            "changed_expectations": changes,
+            "coverage_comparison": report["coverage_comparison"],
+            "event_difference_counts": {key: len(rows) for key, rows in deltas.items()}}
+
+
 def render(report):
     def table(headers, rows):
         def cells(tag, xs):
@@ -366,6 +398,10 @@ def main(args=None):
     qualify = modes.add_parser("gate", help="evaluate explicit callback expectations against one saved capture")
     qualify.add_argument("plan", type=Path)
     qualify.add_argument("snapshot", type=Path)
+    compare = modes.add_parser("compare-gate", help="gate regressions between two saved reads of one plan")
+    compare.add_argument("plan", type=Path)
+    compare.add_argument("previous", type=Path)
+    compare.add_argument("snapshot", type=Path)
     a = p.parse_args(args)
     try:
         doc = load(a.plan)
@@ -376,6 +412,10 @@ def main(args=None):
             print(serialized.decode("ascii"))
             return 0 if all(s["state"] == "window_read" for s in data["sources"]) else 3
         snap = load(a.snapshot)
+        if a.action == "compare-gate":
+            data = compare_gate(doc, load(a.previous), snap)
+            print(json.dumps(data, indent=2))
+            return {"PASS": 0, "FAIL": 1, "INCONCLUSIVE": 3}[data["verdict"]]
         if a.action == "gate":
             data = gate(analyze(doc, snap), hashlib.sha256(canonical(doc)).hexdigest(),
                         hashlib.sha256(canonical(snap)).hexdigest())
