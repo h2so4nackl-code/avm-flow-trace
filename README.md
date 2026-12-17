@@ -1,4 +1,4 @@
-# AVM Flow Trace v3.0.0
+# AVM Flow Trace v5.0.0
 
 A read-only incident workbench for Acki Nacki AVM developers. Collect a
 bounded window from several full AVM addresses, reconstruct the indexed
@@ -122,3 +122,7 @@ complete read has an unexpected status; 3 = evidence is insufficient to pass;
 2 = malformed input. Missing rows are observations, not proof of chain removal.
 A recovered or incomplete baseline does not provide a passing regression gate.
 No RPC is used and the original `gate` and `report` commands are unchanged.
+
+### Offline review safeguards
+
+Use compare-gate with --strict-events to fail on added, missing or changed indexed events even when the expected callbacks still match. Partial reads still yield INCONCLUSIVE. This compares saved observations, not chain state.

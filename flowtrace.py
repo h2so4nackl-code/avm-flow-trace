@@ -12,7 +12,7 @@ import sys
 from time import monotonic
 import urllib.request
 
-VERSION = "3.0.0"
+VERSION = "5.0.0"
 URL = "https://shellnet.ackinacki.org/graphql"
 CALLBACK_CLASS = "11220642207492267559"
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -302,7 +302,7 @@ def gate(report, plan_digest, capture_digest):
                       for f in report["flows"]]}
 
 
-def compare_gate(doc, previous, current):
+def compare_gate(doc, previous, current, *, strict_events=False):
     """Report regressions in saved observations, not differences in chain state."""
     report = analyze(doc, current, previous)
     before = gate(analyze(doc, previous), None, None)
@@ -315,7 +315,7 @@ def compare_gate(doc, previous, current):
     # A missing callback or a changed record is not a trusted chain regression.
     if incomplete:
         outcome = "INCONCLUSIVE"
-    elif regressions or after["verdict"] == "FAIL":
+    elif regressions or after["verdict"] == "FAIL" or (strict_events and any(deltas.values())):
         outcome = "FAIL"
     elif before["verdict"] != "PASS" or after["verdict"] != "PASS":
         outcome = "INCONCLUSIVE"
@@ -329,6 +329,7 @@ def compare_gate(doc, previous, current):
             "plan_canonical_sha256": digest(doc), "previous_canonical_sha256": digest(previous),
             "current_canonical_sha256": digest(current), "previous_gate": before["verdict"],
             "current_gate": after["verdict"], "regressed_expectations": regressions,
+            "strict_events": strict_events,
             "changed_expectations": changes,
             "coverage_comparison": report["coverage_comparison"],
             "event_difference_counts": {key: len(rows) for key, rows in deltas.items()}}
@@ -402,6 +403,8 @@ def main(args=None):
     compare.add_argument("plan", type=Path)
     compare.add_argument("previous", type=Path)
     compare.add_argument("snapshot", type=Path)
+    compare.add_argument("--strict-events", action="store_true",
+                         help="fail on any indexed event difference between complete reads")
     a = p.parse_args(args)
     try:
         doc = load(a.plan)
@@ -413,7 +416,7 @@ def main(args=None):
             return 0 if all(s["state"] == "window_read" for s in data["sources"]) else 3
         snap = load(a.snapshot)
         if a.action == "compare-gate":
-            data = compare_gate(doc, load(a.previous), snap)
+            data = compare_gate(doc, load(a.previous), snap, strict_events=a.strict_events)
             print(json.dumps(data, indent=2))
             return {"PASS": 0, "FAIL": 1, "INCONCLUSIVE": 3}[data["verdict"]]
         if a.action == "gate":
